@@ -59,7 +59,7 @@ export default function App() {
   const [selAdj, setSelAdj] = useState('')
   const [selNoun, setSelNoun] = useState('')
   const [panelCollapsed, setPanelCollapsed] = useState(false)
-  const [siteUrl, setSiteUrl] = useState('https://your-domain.com')
+  const [siteUrl, setSiteUrl] = useState(window.location.origin)
   const [askMenuOpen, setAskMenuOpen] = useState(false)
   const [qrData, setQrData] = useState({ zhida: '', site: '' })
   const [qrBoxVisible, setQrBoxVisible] = useState(false)
