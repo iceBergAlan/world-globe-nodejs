@@ -1,0 +1,50 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: npm ci && npm run build
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SERVER_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+      - name: Prepare server directory
+        run: |
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_ed25519 \
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+            "sudo mkdir -p /opt/hk-node && sudo chown ${{ secrets.SERVER_USER }}:${{ secrets.SERVER_USER }} /opt/hk-node"
+      - name: Upload env file
+        run: |
+          echo "MINIMAX_API_KEY=${{ secrets.MINIMAX_API_KEY }}" > /tmp/.env
+          scp -o StrictHostKeyChecking=no -i ~/.ssh/id_ed25519 \
+            /tmp/.env ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/opt/hk-node/.env
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_ed25519 \
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+            "chmod 600 /opt/hk-node/.env"
+      - name: Upload files
+        run: |
+          rsync -az --delete \
+            --exclude '.git/' \
+            --exclude 'node_modules/' \
+            --exclude 'frontend/node_modules/' \
+            --exclude '.env' \
+            -e "ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_ed25519" \
+            ./ ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/opt/hk-node/
+      - name: Install & start service
+        run: |
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_ed25519 \
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+            "cd /opt/hk-node && npm ci --omit=dev && sudo cp .github/hk-node.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable hk-node && sudo systemctl restart hk-node"
+      - name: Health check
+        run: |
+          ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_ed25519 \
+            ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} \
+            "for i in 1 2 3 4 5; do systemctl is-active hk-node && break || sleep 3; done"

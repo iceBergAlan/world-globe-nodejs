@@ -1,0 +1,9 @@
+{
+  "host": "43.133.28.39",
+  "user": "ubuntu",
+  "pem_path": "/Users/zhihu/cyb/s/ccc1.pem",
+  "service_name": "hk-node",
+  "provider": "github",
+  "has_sudo": true,
+  "env_keys": ["MINIMAX_API_KEY", "SITE_URL", "ZHIHU_COOKIE"]
+}

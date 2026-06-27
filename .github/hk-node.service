@@ -1,0 +1,15 @@
+[Unit]
+Description=hk-node
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/hk-node
+Environment=NODE_ENV=production
+Environment=PORT=3000
+EnvironmentFile=-/opt/hk-node/.env
+ExecStart=/usr/bin/npm start
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
